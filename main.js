@@ -1,0 +1,61 @@
+const { Command } = require('commander');
+const fs = require('fs');
+const path = require('path');
+
+const program = new Command();
+
+program
+  .option('-i, --input <path>', 'path to input json file')
+  .option('-o, --output <path>', 'path to output file')
+  .option('-d, --display', 'display result to console')
+  .parse(process.argv);
+
+const opts = program.opts();
+
+//перевірка на обовʼязковий параметр
+if (!opts.input) {
+  console.error('Please, specify input file');
+  process.exit(1);
+}
+
+const inputPath = path.resolve(opts.input);
+
+//перевірка на існування файлу
+if (!fs.existsSync(inputPath)) {
+  console.error('Cannot find input file');
+  process.exit(1);
+}
+
+let data = [];
+try {
+  const lines = fs.readFileSync(inputPath, 'utf8').split(/\r?\n/);
+  for (let line of lines) {
+    line = line.trim();
+    if (line) {
+      data.push(JSON.parse(line));
+    }
+  }
+} catch (err) {
+  console.error('Input file is not valid JSON');
+  process.exit(1);
+}
+
+//якщо не вказано ні -o, ні -d, нічого не робимо
+if (!opts.output && !opts.display) {
+  process.exit(0);
+}
+
+if (opts.display) {
+  console.log(data);
+}
+
+//запис у файл
+if (opts.output) {
+  const outPath = path.resolve(opts.output);
+  try {
+    fs.writeFileSync(outPath, JSON.stringify(data, null, 2), 'utf8');
+  } catch (err) {
+    console.error(`Failed to write output file: ${err.message}`);
+    process.exit(1);
+  }
+}
